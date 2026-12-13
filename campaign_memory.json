@@ -1,0 +1,37 @@
+[
+  {
+    "id": "TRIAGE-97C76182",
+    "target_name": "custom_parser",
+    "cwe_id": "CWE-122",
+    "title": "Heap Buffer Overflow (Silent ASan Trap)",
+    "trust_score": 0.935
+  },
+  {
+    "id": "TRIAGE-7AE55E88",
+    "target_name": "custom_parser",
+    "cwe_id": "CWE-122",
+    "title": "Heap Buffer Overflow (Silent ASan Trap)",
+    "trust_score": 0.95
+  },
+  {
+    "id": "TRIAGE-4B34816D",
+    "target_name": "custom_parser",
+    "cwe_id": "CWE-457",
+    "title": "Use of Uninitialized Variable (MSan)",
+    "trust_score": 0.81
+  },
+  {
+    "id": "TRIAGE-77503D58",
+    "target_name": "custom_parser",
+    "cwe_id": "CWE-122",
+    "title": "Heap Buffer Overflow (Silent ASan Trap)",
+    "trust_score": 0.97
+  },
+  {
+    "id": "TRIAGE-B0D93417",
+    "target_name": "custom_parser",
+    "cwe_id": "CWE-457",
+    "title": "Use of Uninitialized Variable (MSan)",
+    "trust_score": 0.83
+  }
+]

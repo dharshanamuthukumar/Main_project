@@ -1,0 +1,16 @@
+[
+  {
+    "id": "TRIAGE-886851DF",
+    "target_name": "vulnerable_target",
+    "cwe_id": "CWE-122",
+    "title": "Heap Buffer Overflow (Silent ASan Trap)",
+    "trust_score": 0.935
+  },
+  {
+    "id": "TRIAGE-FFE7F516",
+    "target_name": "vulnerable_target",
+    "cwe_id": "CWE-457",
+    "title": "Use of Uninitialized Variable (MSan)",
+    "trust_score": 0.8
+  }
+]
