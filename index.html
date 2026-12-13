@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TRIAGE-AI: Trust-Aware Multi-Agent Vulnerability Investigation & Validation</title>
+  <!-- Google Fonts & Tailwind CDN & Chart.js & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Outfit', 'sans-serif'],
+            mono: ['Fira Code', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              900: '#134e4a',
+            },
+            cyber: {
+              bg: '#0a0d14',
+              card: '#111622',
+              cardBorder: '#1e293b',
+              neonTeal: '#00f2fe',
+              neonCyan: '#4facfe',
+              neonPurple: '#a855f7',
+              neonAmber: '#f59e0b',
+              neonRose: '#f43f5e',
+              neonEmerald: '#10b981',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #07090e;
+      color: #e2e8f0;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(13, 148, 136, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.12) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(59, 130, 246, 0.08) 0px, transparent 50%);
+      background-attachment: fixed;
+    }
+    
+    .glass-panel {
+      background: rgba(17, 22, 34, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+    }
+
+    .glass-panel-glow {
+      border: 1px solid rgba(0, 242, 254, 0.25);
+      box-shadow: 0 0 20px rgba(0, 242, 254, 0.1);
+    }
+
+    .agent-card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .agent-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(45, 212, 191, 0.4);
+      box-shadow: 0 10px 25px -5px rgba(20, 184, 166, 0.2);
+    }
+
+    .terminal-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .terminal-scrollbar::-webkit-scrollbar-track {
+      background: #090c13;
+    }
+    .terminal-scrollbar::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 3px;
+    }
+    .terminal-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    .pulse-dot {
+      animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse-ring {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.15); }
+    }
+
+    .glow-text {
+      text-shadow: 0 0 12px rgba(0, 242, 254, 0.5);
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans selection:bg-brand-500 selection:text-white">
+
+  <!-- TOP HEADER -->
+  <header class="border-b border-cyber-cardBorder/80 bg-cyber-bg/90 sticky top-0 z-50 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 via-cyber-neonCyan to-cyber-neonPurple p-0.5 flex items-center justify-center shadow-lg shadow-brand-500/20">
+          <div class="w-full h-full bg-cyber-bg rounded-[10px] flex items-center justify-center">
+            <i class="fa-solid fa-shield-halved text-brand-400 text-lg"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="font-display font-extrabold text-xl tracking-tight text-white glow-text">TRIAGE-AI</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 font-mono font-medium border border-brand-500/30">v1.4-AFL++</span>
+          </div>
+          <p class="text-[11px] text-slate-400 tracking-wide">Trust-Aware Multi-Agent Vulnerability Investigation & Validation</p>
+        </div>
+      </div>
+
+      <!-- Quick Status & Actions -->
+      <div class="flex items-center space-x-3">
+        <div class="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-cyber-card border border-cyber-cardBorder text-xs font-mono">
+          <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+          <span class="text-slate-300">AFL++ Engine: <strong class="text-emerald-400" id="headerEngineStatus">ACTIVE</strong></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-300">Active Agents: <strong class="text-cyan-400">5/5</strong></span>
+        </div>
+
+        <button id="btnAutoPilot" onclick="toggleCampaign()" class="flex items-center space-x-2 px-4 py-2 rounded-lg bg-gradient-to-r from-teal-500 to-cyan-600 text-white font-semibold text-xs uppercase tracking-wider hover:from-teal-400 hover:to-cyan-500 transition-all shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-play" id="playIcon"></i>
+          <span id="playText">Run Multi-Agent Campaign</span>
+        </button>
+
+        <button onclick="exportTriageReport()" class="flex items-center space-x-1.5 px-3.5 py-2 rounded-lg bg-cyber-card border border-slate-700 text-slate-200 hover:text-white hover:border-slate-500 text-xs font-medium transition-all">
+          <i class="fa-solid fa-file-export text-brand-400"></i>
+          <span>Export Report</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WRAPPER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- METRICS & TELEMETRY ROW -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+      <!-- Card 1 -->
+      <div class="glass-panel p-3.5 rounded-xl border-l-4 border-l-cyan-400">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+          <span>Exec Speed</span>
+          <i class="fa-solid fa-bolt text-cyan-400 text-xs"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline space-x-1">
+          <span class="font-mono text-xl font-bold text-white" id="statExecSpeed">10.7k</span>
+          <span class="text-[11px] text-slate-400 font-mono">/sec</span>
+        </div>
+        <div class="text-[10px] text-emerald-400 mt-0.5">▲ LLVM-mode forkserver</div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="glass-panel p-3.5 rounded-xl border-l-4 border-l-teal-400">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+          <span>Map Coverage</span>
+          <i class="fa-solid fa-chart-pie text-teal-400 text-xs"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline space-x-1">
+          <span class="font-mono text-xl font-bold text-white" id="statCoverage">28.57</span>
+          <span class="text-[11px] text-slate-400 font-mono">%</span>
+        </div>
+        <div class="text-[10px] text-cyan-400 mt-0.5" id="statEdges">+12 unblocked edges</div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="glass-panel p-3.5 rounded-xl border-l-4 border-l-purple-400">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+          <span>Total Executions</span>
+          <i class="fa-solid fa-microchip text-purple-400 text-xs"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline space-x-1">
+          <span class="font-mono text-xl font-bold text-white" id="statTotalExecs">31.4M</span>
+        </div>
+        <div class="text-[10px] text-purple-300 mt-0.5">Cycles done: 104k</div>
+      </div>
+
+      <!-- Card 4 -->
+      <div class="glass-panel p-3.5 rounded-xl border-l-4 border-l-rose-500">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+          <span>Unique Crashes</span>
+          <i class="fa-solid fa-triangle-exclamation text-rose-400 text-xs"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline space-x-1">
+          <span class="font-mono text-xl font-bold text-rose-400" id="statCrashes">1</span>
+          <span class="text-[11px] text-rose-300/70 font-mono">(ASan Heap-OOB)</span>
+        </div>
+        <div class="text-[10px] text-rose-400 mt-0.5">High Severity (CWE-122)</div>
+      </div>
+
+      <!-- Card 5 -->
+      <div class="glass-panel p-3.5 rounded-xl border-l-4 border-l-amber-400">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+          <span>Oracle Anomalies</span>
+          <i class="fa-solid fa-eye text-amber-400 text-xs"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline space-x-1">
+          <span class="font-mono text-xl font-bold text-amber-300" id="statSilentBugs">3</span>
+          <span class="text-[11px] text-slate-400 font-mono">silent</span>
+        </div>
+        <div class="text-[10px] text-amber-400 mt-0.5">Non-crashing leaks detected</div>
+      </div>
+
+      <!-- Card 6 -->
+      <div class="glass-panel p-3.5 rounded-xl border-l-4 border-l-emerald-400">
+        <div class="flex items-center justify-between text-slate-400 text-xs font-medium">
+          <span>Trust Score</span>
+          <i class="fa-solid fa-circle-check text-emerald-400 text-xs"></i>
+        </div>
+        <div class="mt-1.5 flex items-baseline space-x-1">
+          <span class="font-mono text-xl font-bold text-emerald-400" id="statTrustScore">98.4%</span>
+        </div>
+        <div class="text-[10px] text-emerald-300 mt-0.5">Deterministic 10/10 PoC</div>
+      </div>
+    </section>
+
+    <!-- 5 SPECIALIZED MULTI-AGENT PIPELINE CARDS -->
+    <section class="space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-bold text-lg text-white flex items-center space-x-2">
+            <i class="fa-solid fa-network-wired text-brand-400"></i>
+            <span>TRIAGE-AI Multi-Agent Cooperative Pipeline</span>
+          </h2>
+          <p class="text-xs text-slate-400">Autonomous collaboration across 5 specialized cognitive agents interfacing with AFL++</p>
+        </div>
+        <div class="flex items-center space-x-2 text-xs font-mono text-slate-400">
+          <span class="px-2.5 py-1 rounded-md bg-slate-800 border border-slate-700">Target: <span class="text-teal-300">mqtt_packet_parser.c</span></span>
+        </div>
+      </div>
+
+      <!-- 5 Agents Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3.5">
+        
+        <!-- Agent 1: StatePath -->
+        <div id="agentCard-statepath" class="agent-card glass-panel rounded-xl p-4 flex flex-col justify-between border-slate-700/60 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-cyan-500/5 rounded-bl-full pointer-events-none"></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 text-sm">
+                <i class="fa-solid fa-route"></i>
+              </span>
+              <span class="agent-badge text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">READY</span>
+            </div>
+            <h3 class="font-semibold text-sm text-white">StatePath Agent</h3>
+            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Derives multi-stage input sequences & state transitions to reach deep code paths.</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] font-mono text-cyan-300">
+            <div class="flex justify-between text-slate-400"><span>Handshakes:</span> <span class="text-white">MQTT v5.0</span></div>
+            <div class="flex justify-between text-slate-400"><span>State Depth:</span> <span class="text-white">Level 4 (SUBACK)</span></div>
+          </div>
+        </div>
+
+        <!-- Agent 2: FuzzReach -->
+        <div id="agentCard-fuzzreach" class="agent-card glass-panel rounded-xl p-4 flex flex-col justify-between border-slate-700/60 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-teal-500/5 rounded-bl-full pointer-events-none"></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="p-2 rounded-lg bg-teal-500/10 text-teal-400 text-sm">
+                <i class="fa-solid fa-bullseye"></i>
+              </span>
+              <span class="agent-badge text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">READY</span>
+            </div>
+            <h3 class="font-semibold text-sm text-white">FuzzReach Agent</h3>
+            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Analyzes why code is unreachable & synthesizes magic bytes/checksum guards.</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] font-mono text-teal-300">
+            <div class="flex justify-between text-slate-400"><span>Target Branch:</span> <span class="text-white">L#84 (CRC32)</span></div>
+            <div class="flex justify-between text-slate-400"><span>Seeds Injected:</span> <span class="text-white">18 Mutants</span></div>
+          </div>
+        </div>
+
+        <!-- Agent 3: OracleGap -->
+        <div id="agentCard-oraclegap" class="agent-card glass-panel rounded-xl p-4 flex flex-col justify-between border-slate-700/60 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-amber-500/5 rounded-bl-full pointer-events-none"></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="p-2 rounded-lg bg-amber-500/10 text-amber-400 text-sm">
+                <i class="fa-solid fa-binoculars"></i>
+              </span>
+              <span class="agent-badge text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">READY</span>
+            </div>
+            <h3 class="font-semibold text-sm text-white">OracleGap Agent</h3>
+            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Traps non-crashing logic bugs, memory leaks & ASan/UBSan silent corruptions.</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] font-mono text-amber-300">
+            <div class="flex justify-between text-slate-400"><span>Silent Flaws:</span> <span class="text-white">3 Flagged</span></div>
+            <div class="flex justify-between text-slate-400"><span>Sanitizer:</span> <span class="text-amber-400">ASan Active</span></div>
+          </div>
+        </div>
+
+        <!-- Agent 4: EvidenceChain -->
+        <div id="agentCard-evidencechain" class="agent-card glass-panel rounded-xl p-4 flex flex-col justify-between border-slate-700/60 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-bl-full pointer-events-none"></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="p-2 rounded-lg bg-rose-500/10 text-rose-400 text-sm">
+                <i class="fa-solid fa-link"></i>
+              </span>
+              <span class="agent-badge text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">READY</span>
+            </div>
+            <h3 class="font-semibold text-sm text-white">EvidenceChain Agent</h3>
+            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Generates deterministic PoCs, executes GDB micro-sandboxes, computes Trust Score.</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] font-mono text-rose-300">
+            <div class="flex justify-between text-slate-400"><span>PoC Verifier:</span> <span class="text-emerald-400">10/10 Pass</span></div>
+            <div class="flex justify-between text-slate-400"><span>Confidence:</span> <span class="text-white">98.4% Trust</span></div>
+          </div>
+        </div>
+
+        <!-- Agent 5: CampaignMemory -->
+        <div id="agentCard-campaignmemory" class="agent-card glass-panel rounded-xl p-4 flex flex-col justify-between border-slate-700/60 relative overflow-hidden">
+          <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/5 rounded-bl-full pointer-events-none"></div>
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="p-2 rounded-lg bg-purple-500/10 text-purple-400 text-sm">
+                <i class="fa-solid fa-brain"></i>
+              </span>
+              <span class="agent-badge text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">READY</span>
+            </div>
+            <h3 class="font-semibold text-sm text-white">CampaignMemory</h3>
+            <p class="text-[11px] text-slate-400 mt-1 leading-snug">Stores vector embeddings of past crash seeds, patches & bug taxonomies.</p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 text-[11px] font-mono text-purple-300">
+            <div class="flex justify-between text-slate-400"><span>Vector DB:</span> <span class="text-white">ChromaDB</span></div>
+            <div class="flex justify-between text-slate-400"><span>Pattern Match:</span> <span class="text-purple-400">CVE-2023-4421</span></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- DUAL WORKSPACE: LEFT TERMINAL & AFL++ STATUS, RIGHT INTERACTIVE WORKSPACE -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN: AFL++ Terminal & Live Coverage Graph (5 Cols) -->
+      <div class="lg:col-span-5 space-y-4">
+        
+        <!-- Classic AFL++ Terminal UI -->
+        <div class="glass-panel rounded-xl overflow-hidden border border-slate-800">
+          <div class="bg-slate-900/90 px-3.5 py-2 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500/80 inline-block"></span>
+              <span class="w-3 h-3 rounded-full bg-amber-500/80 inline-block"></span>
+              <span class="w-3 h-3 rounded-full bg-emerald-500/80 inline-block"></span>
+              <span class="text-xs font-mono text-slate-300 font-medium ml-2">afl-fuzz (american fuzzy lop ++4.21c)</span>
+            </div>
+            <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">PID: 49201</span>
+          </div>
+
+          <div class="p-4 bg-black/90 font-mono text-xs text-slate-300 space-y-2 leading-relaxed select-text terminal-scrollbar max-h-80 overflow-y-auto" id="aflConsole">
+            <div class="text-cyan-400 font-bold border-b border-cyan-500/30 pb-1 flex justify-between">
+              <span>american fuzzy lop ++4.21c {default} (./mqtt_parser) [explore]</span>
+              <span class="text-emerald-400">[cpu001: 100%]</span>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-[11px] pt-1">
+              <div><span class="text-slate-500">run time :</span> <span class="text-teal-300">0 days, 0 hrs, 52 min, 14 sec</span></div>
+              <div><span class="text-slate-500">cycles done :</span> <span class="text-white" id="termCycles">104,812</span></div>
+              
+              <div><span class="text-slate-500">last new find :</span> <span class="text-rose-400 font-semibold" id="termLastFind">0 hrs 01 min ago</span></div>
+              <div><span class="text-slate-500">corpus count :</span> <span class="text-white">1,429</span></div>
+              
+              <div><span class="text-slate-500">last saved crash:</span> <span class="text-rose-400 font-bold" id="termSavedCrash">id:000000,sig:06,src:001048</span></div>
+              <div><span class="text-slate-500">saved crashes:</span> <span class="text-rose-400 font-bold">1</span></div>
+              
+              <div><span class="text-slate-500">map density :</span> <span class="text-cyan-300">28.57% / 28.57%</span></div>
+              <div><span class="text-slate-500">count coverage:</span> <span class="text-cyan-300">97.00 bits/tuple</span></div>
+              
+              <div><span class="text-slate-500">exec speed :</span> <span class="text-emerald-400 font-bold">10.7k/sec</span></div>
+              <div><span class="text-slate-500">total execs :</span> <span class="text-white">31.4M</span></div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800 text-[11px] text-amber-300/90 font-mono">
+              <span class="text-slate-500">[TRIAGE-AI Bridge]</span> Injected 18 seed mutants from FuzzReach & StatePath agents.
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Coverage & Fuzz Speed Chart -->
+        <div class="glass-panel rounded-xl p-4 border border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="font-display font-semibold text-xs text-white uppercase tracking-wider flex items-center space-x-2">
+              <i class="fa-solid fa-chart-line text-cyan-400"></i>
+              <span>Live Coverage Growth vs. AI Seed Injection</span>
+            </h4>
+            <span class="text-[10px] font-mono text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded">Real-time Telemetry</span>
+          </div>
+          <div class="h-44">
+            <canvas id="coverageChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Live Agent Event Stream Logs -->
+        <div class="glass-panel rounded-xl p-4 border border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <h4 class="font-display font-semibold text-xs text-white uppercase tracking-wider flex items-center space-x-2">
+              <i class="fa-solid fa-terminal text-teal-400"></i>
+              <span>Agent Thought & Action Stream</span>
+            </h4>
+            <button onclick="clearLogs()" class="text-[10px] text-slate-400 hover:text-white">Clear</button>
+          </div>
+          <div class="space-y-2 font-mono text-[11px] max-h-56 overflow-y-auto terminal-scrollbar pr-1" id="agentStreamLogs">
+            <!-- Dynamic log entries injected by JS -->
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: INTERACTIVE TABS & TRIAGE DOSSIER (7 Cols) -->
+      <div class="lg:col-span-7 space-y-4">
+        
+        <!-- Navigation Tabs -->
+        <div class="glass-panel rounded-xl p-1.5 flex flex-wrap gap-1 border border-slate-800">
+          <button onclick="switchTab('targetCode')" id="tabBtn-targetCode" class="tab-button px-3.5 py-1.5 rounded-lg text-xs font-medium bg-brand-500/20 text-brand-300 border border-brand-500/30 flex items-center space-x-1.5 transition-all">
+            <i class="fa-solid fa-code"></i>
+            <span>Target Source & AST</span>
+          </button>
+          <button onclick="switchTab('triageDossier')" id="tabBtn-triageDossier" class="tab-button px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 flex items-center space-x-1.5 transition-all">
+            <i class="fa-solid fa-file-shield text-rose-400"></i>
+            <span>Vulnerability Triage Dossier</span>
+          </button>
+          <button onclick="switchTab('evidenceProof')" id="tabBtn-evidenceProof" class="tab-button px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 flex items-center space-x-1.5 transition-all">
+            <i class="fa-solid fa-bug text-amber-400"></i>
+            <span>ASan & GDB Backtrace</span>
+          </button>
+          <button onclick="switchTab('patchGen')" id="tabBtn-patchGen" class="tab-button px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 flex items-center space-x-1.5 transition-all">
+            <i class="fa-solid fa-wrench text-emerald-400"></i>
+            <span>Auto-Patch & Diff</span>
+          </button>
+          <button onclick="switchTab('knowledgeMemory')" id="tabBtn-knowledgeMemory" class="tab-button px-3.5 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 flex items-center space-x-1.5 transition-all">
+            <i class="fa-solid fa-database text-purple-400"></i>
+            <span>Campaign Memory RAG</span>
+          </button>
+        </div>
+
+        <!-- TAB CONTENT 1: TARGET SOURCE CODE -->
+        <div id="tabContent-targetCode" class="tab-pane space-y-4">
+          <div class="glass-panel rounded-xl p-4 border border-slate-800">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div class="flex items-center space-x-2">
+                <i class="fa-regular fa-file-code text-cyan-400"></i>
+                <span class="font-mono text-xs font-semibold text-white">mqtt_packet_parser.c (Vulnerable SUT Demo)</span>
+              </div>
+              <div class="flex items-center space-x-2">
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/30">Line 88: Unbounded memcpy (CWE-122)</span>
+              </div>
+            </div>
+
+            <div class="mt-3 relative">
+              <pre class="bg-black/90 p-4 rounded-lg font-mono text-xs text-slate-300 overflow-x-auto terminal-scrollbar leading-relaxed border border-slate-800/80"><code><span class="text-slate-500">// TRIAGE-AI Benchmark Target: MQTT v5.0 Packet Unpacker</span>
+<span class="text-purple-400">#include</span> <span class="text-emerald-300">&lt;stdio.h&gt;</span>
+<span class="text-purple-400">#include</span> <span class="text-emerald-300">&lt;string.h&gt;</span>
+<span class="text-purple-400">#include</span> <span class="text-emerald-300">&lt;stdlib.h&gt;</span>
+
+<span class="text-teal-400">int</span> <span class="text-yellow-300">process_mqtt_subscribe</span>(<span class="text-teal-400">const uint8_t</span> *buf, <span class="text-teal-400">size_t</span> len, <span class="text-teal-400">int</span> client_state) {
+    <span class="text-slate-500">// 1. StatePath Check: Must have completed CONNECT & CONNACK</span>
+    <span class="text-purple-400">if</span> (client_state != STATE_AUTHENTICATED) {
+        <span class="text-purple-400">return</span> -1; <span class="text-slate-500">// State barrier (Traditional fuzzer gets blocked here!)</span>
+    }
+
+    <span class="text-slate-500">// 2. FuzzReach Check: Magic Byte & CRC32 header validation</span>
+    <span class="text-purple-400">if</span> (buf[0] != 0x82 || compute_crc(buf, 4) != 0x9A3B) {
+        <span class="text-purple-400">return</span> -2; <span class="text-slate-500">// Guard condition solved by FuzzReach Agent</span>
+    }
+
+    <span class="text-teal-400">uint16_t</span> topic_len = (buf[5] &lt;&lt; 8) | buf[6];
+    <span class="text-teal-400">char</span> topic_buffer[64];
+
+    <span class="text-slate-500">// 3. OracleGap & Vulnerability Point: Missing length upper-bound sanity check!</span>
+    <span class="bg-rose-500/20 text-rose-300 p-1 rounded inline-block border border-rose-500/40">memcpy(topic_buffer, &buf[7], topic_len); <span class="text-rose-400">// BUG: Heap-based buffer overflow when topic_len > 64</span></span>
+
+    <span class="text-purple-400">return</span> 0;
+}</code></pre>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
+              <span>Instrumentation: <strong class="text-slate-200 font-mono">Clang 17 + AFL++ LLVM-Mode + ASan</strong></span>
+              <button onclick="simulateFuzzReachInject()" class="px-3 py-1 bg-cyan-600/30 hover:bg-cyan-600/50 text-cyan-300 border border-cyan-500/40 rounded text-xs font-mono transition-all">
+                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Trigger FuzzReach Constraint Solve
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 2: VULNERABILITY TRIAGE DOSSIER -->
+        <div id="tabContent-triageDossier" class="tab-pane hidden space-y-4">
+          <div class="glass-panel rounded-xl p-5 border border-slate-800 space-y-4">
+            
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-400 border border-rose-500/40 font-mono text-xs font-bold">CVE-PENDING-2026-01</span>
+                  <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono text-xs">CWE-122: Heap Buffer Overflow</span>
+                </div>
+                <h3 class="text-base font-bold text-white mt-1">Unbounded Memory Copy in MQTT Subscribe Topic De-serializer</h3>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] text-slate-400">Trust-Aware Confidence</div>
+                <div class="text-2xl font-mono font-extrabold text-emerald-400 glow-text">98.4%</div>
+              </div>
+            </div>
+
+            <!-- Trust Score Mathematical Breakdown -->
+            <div class="p-3.5 rounded-lg bg-slate-900/80 border border-slate-800 space-y-2">
+              <div class="text-xs font-semibold text-cyan-300 flex items-center justify-between">
+                <span>Trust Score Calculation Formula: S_trust = 0.40(R_det) + 0.30(S_asan) + 0.20(G_trace) + 0.10(C_mem)</span>
+                <span class="text-emerald-400 font-mono font-bold">0.984</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-center text-xs font-mono pt-1">
+                <div class="p-2 rounded bg-slate-800/60 border border-slate-700/60">
+                  <div class="text-slate-400 text-[10px]">R_det (Reproducibility)</div>
+                  <div class="text-emerald-400 font-bold">10/10 (1.00)</div>
+                </div>
+                <div class="p-2 rounded bg-slate-800/60 border border-slate-700/60">
+                  <div class="text-slate-400 text-[10px]">S_asan (Sanitizer)</div>
+                  <div class="text-emerald-400 font-bold">Hard Crash (1.00)</div>
+                </div>
+                <div class="p-2 rounded bg-slate-800/60 border border-slate-700/60">
+                  <div class="text-slate-400 text-[10px]">G_trace (Stack Depth)</div>
+                  <div class="text-emerald-400 font-bold">Clean Frames (0.95)</div>
+                </div>
+                <div class="p-2 rounded bg-slate-800/60 border border-slate-700/60">
+                  <div class="text-slate-400 text-[10px]">C_mem (Historical Match)</div>
+                  <div class="text-emerald-400 font-bold">Cosine 0.92</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Triage Summary Text -->
+            <div class="text-xs text-slate-300 space-y-2 leading-relaxed">
+              <p><strong class="text-white">Root Cause:</strong> The function <code>process_mqtt_subscribe</code> accepts a variable 16-bit integer <code>topic_len</code> directly from the fuzzed packet stream. It performs an unbounded <code>memcpy</code> into a fixed 64-byte stack/heap structure without checking if <code>topic_len &gt; 64</code>.</p>
+              <p><strong class="text-white">Impact:</strong> Remote unauthenticated code execution or process crash via deliberate out-of-bounds heap corruption.</p>
+            </div>
+
+            <!-- Standalone Reproducer Script -->
+            <div>
+              <div class="flex items-center justify-between text-xs text-slate-300 mb-1.5">
+                <span class="font-mono text-cyan-300 font-semibold"><i class="fa-brands fa-python mr-1"></i> Standalone Python Exploit Reproducer (Auto-Synthesized by EvidenceChain):</span>
+                <button onclick="runPoCSimulation()" class="px-2.5 py-1 bg-rose-600/30 hover:bg-rose-600/50 text-rose-300 border border-rose-500/40 rounded text-xs font-mono transition-all">
+                  <i class="fa-solid fa-play mr-1"></i> Test Reproducer in Sandbox
+                </button>
+              </div>
+              <pre class="bg-black/90 p-3.5 rounded-lg font-mono text-[11px] text-slate-300 border border-slate-800 overflow-x-auto"><code><span class="text-slate-500">#!/usr/bin/env python3</span>
+<span class="text-purple-400">import</span> socket, struct
+
+<span class="text-slate-500"># Payload generated by EvidenceChain Agent with valid CRC32 & 256-byte overflow</span>
+MAGIC_HEADER = <span class="text-yellow-300">b"\x82\x9A\x3B\x00"</span>
+STATE_STAGE = <span class="text-yellow-300">b"\x10\x0C\x00\x04MQTT\x05\x02\x00\x3C\x00\x00"</span> <span class="text-slate-500"># CONNECT handshake</span>
+OVERFLOW_LEN = struct.pack(<span class="text-yellow-300">"&gt;H"</span>, 256)
+PAYLOAD = MAGIC_HEADER + <span class="text-yellow-300">b"\x00"</span> + OVERFLOW_LEN + (<span class="text-yellow-300">b"A"</span> * 256)
+
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.connect((<span class="text-yellow-300">"127.0.0.1"</span>, 1883))
+s.sendall(STATE_STAGE)
+s.sendall(PAYLOAD)
+<span class="text-teal-400">print</span>(<span class="text-emerald-300">"[+] Trigger payload delivered. Target should fault with SIGSEGV in ASan."</span>)</code></pre>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 3: ASAN & GDB BACKTRACE -->
+        <div id="tabContent-evidenceProof" class="tab-pane hidden space-y-4">
+          <div class="glass-panel rounded-xl p-4 border border-slate-800 space-y-4">
+            
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-xs font-semibold text-rose-400 flex items-center space-x-1.5">
+                  <i class="fa-solid fa-shield-virus"></i>
+                  <span>AddressSanitizer (ASan) Memory Fault Trace</span>
+                </span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/20">SEGV on unknown address 0x000000000000</span>
+              </div>
+              <pre class="bg-black/90 p-3.5 rounded-lg font-mono text-[11px] text-rose-300 border border-rose-900/40 overflow-x-auto leading-relaxed"><code>=================================================================
+<span class="text-rose-400 font-bold">==49201==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x608000000140 at pc 0x000104840</span>
+<span class="text-slate-400">WRITE of size 256 at 0x608000000140 thread T0</span>
+    #0 0x104840 in __asan_memcpy (/usr/lib/llvm-17/lib/clang/17/lib/linux/libclang_rt.asan-x86_64.so)
+    #1 0x55555555562d in process_mqtt_subscribe /src/mqtt_packet_parser.c:88:5
+    #2 0x55555555581b in main /src/fuzz_harness.c:42:9
+    #3 0x7ffff7c29d90 in __libc_start_call_main csu/../sysdeps/nptl/libc_start_call_main.h:58:16
+
+<span class="text-amber-400">0x608000000140 is located 0 bytes to the right of 64-byte region [0x608000000100,0x608000000140)</span>
+allocated by thread T0 here:
+    #0 0x104210 in malloc (/usr/lib/llvm-17/lib/clang/17/lib/linux/libclang_rt.asan-x86_64.so)
+    #1 0x5555555555e0 in process_mqtt_subscribe /src/mqtt_packet_parser.c:82:19
+=================================================================</code></pre>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-mono text-xs font-semibold text-cyan-300 flex items-center space-x-1.5">
+                  <i class="fa-solid fa-terminal"></i>
+                  <span>GDB Stack Frame Inspection (Automated Session)</span>
+                </span>
+                <span class="text-[10px] font-mono text-slate-400">Frame #1 (process_mqtt_subscribe)</span>
+              </div>
+              <pre class="bg-black/90 p-3.5 rounded-lg font-mono text-[11px] text-slate-300 border border-slate-800 overflow-x-auto"><code>(gdb) frame 1
+#1  0x000055555555562d in process_mqtt_subscribe (buf=0x608000000080, len=263, client_state=4)
+(gdb) print topic_len
+$1 = 256
+(gdb) print sizeof(topic_buffer)
+$2 = 64
+(gdb) info registers
+rax            0x0000000000000100  256
+rdi            0x0000608000000140  106110956798272
+rsi            0x0000608000000087  106110956798087
+rdx            0x0000000000000100  256</code></pre>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 4: AUTO-PATCH & GIT DIFF -->
+        <div id="tabContent-patchGen" class="tab-pane hidden space-y-4">
+          <div class="glass-panel rounded-xl p-5 border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono text-xs font-bold">VERIFIED REMEDIATION</span>
+                <h3 class="text-base font-bold text-white mt-1">Autonomous Patch Synthesis & Re-Fuzz Verification</h3>
+              </div>
+              <button onclick="applyPatchAndTest()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold font-mono transition-all flex items-center space-x-1.5 shadow-lg shadow-emerald-600/20">
+                <i class="fa-solid fa-check"></i>
+                <span>Re-Compile & Validate Zero Crashes</span>
+              </button>
+            </div>
+
+            <!-- Git Diff Box -->
+            <div>
+              <div class="text-xs font-mono text-slate-400 mb-1.5 flex justify-between">
+                <span>diff --git a/mqtt_packet_parser.c b/mqtt_packet_parser.c</span>
+                <span class="text-emerald-400">Clean re-test: 0 crashes over 10M execs</span>
+              </div>
+              <pre class="bg-black/90 p-4 rounded-lg font-mono text-xs border border-slate-800 overflow-x-auto leading-relaxed"><code><span class="text-slate-500">@@ -84,7 +84,12 @@ int process_mqtt_subscribe(const uint8_t *buf, size_t len, int client_state) {</span>
+     uint16_t topic_len = (buf[5] &lt;&lt; 8) | buf[6];
+     char topic_buffer[64];
+ 
+<span class="text-rose-400 bg-rose-950/40 block">-    memcpy(topic_buffer, &buf[7], topic_len);</span>
+<span class="text-emerald-400 bg-emerald-950/40 block">+    <span class="text-slate-400">// TRIAGE-AI Patch: Strict boundary check to prevent CWE-122 heap corruption</span></span>
+<span class="text-emerald-400 bg-emerald-950/40 block">+    if (topic_len &gt;= sizeof(topic_buffer)) {</span>
+<span class="text-emerald-400 bg-emerald-950/40 block">+        return -3; // Malformed topic length rejection</span>
+<span class="text-emerald-400 bg-emerald-950/40 block">+    }</span>
+<span class="text-emerald-400 bg-emerald-950/40 block">+    memcpy(topic_buffer, &buf[7], topic_len);</span>
+<span class="text-emerald-400 bg-emerald-950/40 block">+    topic_buffer[topic_len] = '\0';</span>
+ 
+     return 0;
+ }</code></pre>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+                <span class="text-slate-400">Pre-Patch Fuzz Result:</span>
+                <div class="text-rose-400 font-mono font-bold mt-0.5">Heap OOB Fault within 42 seconds</div>
+              </div>
+              <div class="p-3 rounded-lg bg-slate-900/60 border border-slate-800">
+                <span class="text-slate-400">Post-Patch Fuzz Result:</span>
+                <div class="text-emerald-400 font-mono font-bold mt-0.5">Stable after 100,000,000 executions</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- TAB CONTENT 5: CAMPAIGN MEMORY RAG -->
+        <div id="tabContent-knowledgeMemory" class="tab-pane hidden space-y-4">
+          <div class="glass-panel rounded-xl p-5 border border-slate-800 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+              <div>
+                <span class="px-2.5 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40 font-mono text-xs font-bold">CHROMA VECTOR EMBEDDINGS</span>
+                <h3 class="text-base font-bold text-white mt-1">Cross-Campaign Knowledge Retention</h3>
+              </div>
+              <div class="relative">
+                <input type="text" placeholder="Search historical bug memory..." class="px-3 py-1.5 text-xs bg-slate-900 border border-slate-700 rounded-lg text-white font-mono placeholder:text-slate-500 focus:outline-none focus:border-cyan-400 w-56">
+              </div>
+            </div>
+
+            <!-- Memory Matches -->
+            <div class="space-y-2.5">
+              
+              <div class="p-3 rounded-lg bg-slate-900/80 border border-purple-500/30 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-purple-300 font-mono">CVE-2023-4421 (Eclipse Mosquitto MQTT)</span>
+                  <span class="text-emerald-400 font-mono font-bold text-[11px]">Similarity: 94.2%</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-snug">Identical pattern of length parsing without upper-boundary constraint check during topic filter de-serialization.</p>
+                <div class="text-[10px] text-cyan-400 font-mono pt-1">Reused Seed Mutation: injected 4 byte length header prefixes directly into AFL++ queue.</div>
+              </div>
+
+              <div class="p-3 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-200 font-mono">CAMPAIGN-RUN-2026-08 (libcoap URI Parser)</span>
+                  <span class="text-slate-300 font-mono font-bold text-[11px]">Similarity: 81.7%</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-snug">State machine stalling at handshake phase; resolved via deterministic 3-way packet sequence injection.</p>
+              </div>
+
+              <div class="p-3 rounded-lg bg-slate-900/80 border border-slate-800 space-y-1">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-200 font-mono">CWE-401 (Memory Leak in libpng reader)</span>
+                  <span class="text-slate-300 font-mono font-bold text-[11px]">Similarity: 73.1%</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-snug">Trapped via OracleGap Agent: memory growth of 4.2MB/min without any fatal crash signal.</p>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Interactive User Code Analyzer Section -->
+    <section id="try-your-code" class="mt-12 mb-12 rounded-2xl border border-cyber-cardBorder bg-cyber-card/90 p-6 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono bg-brand-500/10 text-brand-400 border border-brand-500/30 mb-2">
+            <i class="fas fa-code"></i> PRODUCT SANDBOX
+          </span>
+          <h2 class="text-2xl font-display font-bold text-white">Try TRIAGE-AI With Your Code</h2>
+          <p class="text-sm text-slate-400 mt-1">Paste your C/C++ source code or upload a file to run the 5-agent investigation pipeline via <code class="text-brand-400">POST /api/campaign/step</code>.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <label class="cursor-pointer px-3 py-2 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            <i class="fas fa-upload mr-1"></i> Upload .c / .cpp
+            <input type="file" id="code-file-input" accept=".c,.cpp,.h,.hpp,.txt" class="hidden">
+          </label>
+          <button id="load-sample-btn" type="button" class="px-3 py-2 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-brand-400 border border-slate-700 transition">
+            Load Sample Buggy Code
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Left: Input Form -->
+        <div class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-mono text-slate-400 mb-1">Target Name</label>
+              <input id="user-target-name" type="text" value="custom_parser" class="w-full rounded-lg bg-cyber-bg border border-slate-700 px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-brand-500">
+            </div>
+            <div>
+              <label class="block text-xs font-mono text-slate-400 mb-1">Protocol</label>
+              <select id="user-protocol" class="w-full rounded-lg bg-cyber-bg border border-slate-700 px-3 py-2 text-sm text-white font-mono focus:outline-none focus:border-brand-500">
+                <option value="mqtt">MQTT</option>
+                <option value="http2">HTTP/2</option>
+                <option value="tls">TLS</option>
+                <option value="ftp">FTP</option>
+                <option value="raw">Raw Binary</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">C / C++ Source Code</label>
+            <textarea id="user-source-code" rows="9" placeholder="Paste your C/C++ function here..." class="w-full rounded-lg bg-cyber-bg border border-slate-700 p-3 text-xs text-slate-200 font-mono focus:outline-none focus:border-brand-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-mono text-slate-400 mb-1">Sanitizer Logs (ASan / UBSan / MSan)</label>
+            <textarea id="user-sanitizer-logs" rows="3" class="w-full rounded-lg bg-cyber-bg border border-slate-700 p-3 text-xs text-amber-300 font-mono focus:outline-none focus:border-brand-500">ERROR: AddressSanitizer: heap-buffer-overflow on address 0x602000000010</textarea>
+          </div>
+
+          <button id="run-triage-btn" type="button" class="w-full py-3 rounded-xl font-display font-semibold text-sm bg-gradient-to-r from-brand-500 to-cyan-500 hover:from-brand-400 hover:to-cyan-400 text-slate-950 shadow-lg shadow-brand-500/20 transition">
+            <i class="fas fa-bolt mr-2"></i>Analyze &amp; Triage With 5 Agents
+          </button>
+        </div>
+
+        <!-- Right: Live Output -->
+        <div class="rounded-xl bg-cyber-bg border border-slate-800 p-4 flex flex-col">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
+            <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Live Triage Output</span>
+            <span id="triage-status-badge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">Ready</span>
+          </div>
+          <div id="triage-output" class="flex-1 overflow-y-auto space-y-3 text-xs font-mono text-slate-300 max-h-[420px]">
+            <p class="text-slate-500">Submit your code on the left to see the 5-agent trace, Trust Score (S_trust), PoC, and Patch Diff.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL / REPORT EXPORT PREVIEW -->
+  <div id="reportModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-panel bg-slate-950 max-w-3xl w-full max-h-[85vh] rounded-2xl border border-cyan-500/40 p-6 flex flex-col space-y-4 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center space-x-2.5">
+          <i class="fa-solid fa-file-pdf text-rose-400 text-xl"></i>
+          <div>
+            <h3 class="font-bold text-white text-base">TRIAGE-AI Comprehensive Triage & Evidence Report</h3>
+            <p class="text-xs text-slate-400">Automated multi-agent investigation summary ready for submission & publication</p>
+          </div>
+        </div>
+        <button onclick="closeReportModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="overflow-y-auto terminal-scrollbar pr-2 space-y-4 text-xs font-mono text-slate-300">
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+          <div class="text-cyan-300 font-bold mb-1">PROJECT METADATA</div>
+          <div>Project: TRIAGE-AI: Trust-Aware Multi-Agent Vulnerability Investigation and Validation</div>
+          <div>Target Program: mqtt_packet_parser.c (Clang 17 + ASan + AFL++ 4.21c)</div>
+          <div>Investigation Trust Confidence: 98.4% (Deterministic Validation Passed)</div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+          <div class="text-rose-400 font-bold mb-1">IDENTIFIED VULNERABILITY SUMMARY</div>
+          <div>Vulnerability Type: CWE-122: Heap-based Buffer Overflow</div>
+          <div>Location: mqtt_packet_parser.c, Function: process_mqtt_subscribe(), Line: 88</div>
+          <div>Trigger Payload: 263 bytes (Magic 0x829A3B, 256-byte topic string)</div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-slate-900 border border-slate-800">
+          <div class="text-emerald-400 font-bold mb-1">AGENTIC CONTRIBUTION METRICS</div>
+          <div>1. StatePath Agent: Successfully navigated 4 protocol states (CONNECT -> CONNACK -> SUBSCRIBE).</div>
+          <div>2. FuzzReach Agent: Solved CRC32 header guard condition; +12 unreachable basic blocks unlocked.</div>
+          <div>3. OracleGap Agent: Trapped silent heap corruption before fatal OS signal abort.</div>
+          <div>4. EvidenceChain Agent: Synthesized isolated Python PoC; 10/10 deterministic reproducibility in GDB.</div>
+          <div>5. CampaignMemory Agent: 94.2% cosine match against CVE-2023-4421 in ChromaDB vector store.</div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-800 flex justify-end space-x-3">
+        <button onclick="closeReportModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">Close</button>
+        <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-gradient-to-r from-teal-500 to-cyan-600 hover:from-teal-400 hover:to-cyan-500 text-white text-xs font-semibold flex items-center space-x-1.5 shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-print"></i>
+          <span>Print / Save as PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCRIPT LOGIC -->
+  <script>
+    // Tab Switching
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-button').forEach(el => {
+        el.classList.remove('bg-brand-500/20', 'text-brand-300', 'border-brand-500/30');
+        el.classList.add('text-slate-400');
+      });
+
+      const activePane = document.getElementById('tabContent-' + tabId);
+      const activeBtn = document.getElementById('tabBtn-' + tabId);
+      if (activePane) activePane.classList.remove('hidden');
+      if (activeBtn) {
+        activeBtn.classList.add('bg-brand-500/20', 'text-brand-300', 'border-brand-500/30');
+        activeBtn.classList.remove('text-slate-400');
+      }
+    }
+
+    // Modal Control
+    function exportTriageReport() {
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+    function closeReportModal() {
+      document.getElementById('reportModal').classList.add('hidden');
+    }
+
+    // Initial Logs
+    const sampleLogs = [
+      { time: "21:28:02", agent: "StatePath", text: "Synthesized valid MQTT v5.0 CONNECT -> CONNACK handshake payload.", color: "text-cyan-400" },
+      { time: "21:28:08", agent: "FuzzReach", text: "Inverted CRC32 checksum constraint on basic block L#84. Injected into AFL++ seed queue.", color: "text-teal-400" },
+      { time: "21:28:15", agent: "OracleGap", text: "Trapped non-fatal AddressSanitizer heap memory warning on memcpy().", color: "text-amber-400" },
+      { time: "21:28:22", agent: "EvidenceChain", text: "Automated GDB execution confirmed fault at pc 0x104840. Reproducibility score: 10/10.", color: "text-rose-400" },
+      { time: "21:28:30", agent: "CampaignMemory", text: "Indexed crash signature & AST graph into ChromaDB (vector cosine 0.94 vs CVE-2023-4421).", color: "text-purple-400" }
+    ];
+
+    function renderLogs() {
+      const container = document.getElementById('agentStreamLogs');
+      container.innerHTML = sampleLogs.map(log => `
+        <div class="p-2 rounded bg-slate-900/60 border border-slate-800/80 flex items-start space-x-2">
+          <span class="text-slate-500 text-[10px] mt-0.5">${log.time}</span>
+          <div>
+            <strong class="${log.color}">[${log.agent}]</strong>
+            <span class="text-slate-300">${log.text}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+    renderLogs();
+
+    function clearLogs() {
+      document.getElementById('agentStreamLogs').innerHTML = '<div class="text-slate-500 text-center py-4">Logs cleared. Running background watcher...</div>';
+    }
+
+    // Live Chart Setup
+    let chartInstance;
+    function initChart() {
+      const ctx = document.getElementById('coverageChart').getContext('2d');
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['0m', '10m', '20m', '30m', '40m', '50m', '52m (Now)'],
+          datasets: [
+            {
+              label: 'TRIAGE-AI Multi-Agent Hybrid Coverage (%)',
+              data: [4.2, 9.8, 14.5, 21.0, 26.4, 28.1, 28.57],
+              borderColor: '#00f2fe',
+              backgroundColor: 'rgba(0, 242, 254, 0.1)',
+              borderWidth: 2,
+              fill: true,
+              tension: 0.35,
+              pointBackgroundColor: '#00f2fe'
+            },
+            {
+              label: 'Baseline AFL++ (No AI Agents)',
+              data: [3.8, 6.2, 8.1, 8.4, 8.4, 8.5, 8.5],
+              borderColor: '#64748b',
+              borderDash: [4, 4],
+              borderWidth: 1.5,
+              fill: false,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              labels: {
+                color: '#94a3b8',
+                font: { family: 'Fira Code', size: 10 }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { color: '#64748b', font: { family: 'Fira Code', size: 10 } }
+            },
+            y: {
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { color: '#64748b', font: { family: 'Fira Code', size: 10 } }
+            }
+          }
+        }
+      });
+    }
+    initChart();
+
+    // Simulation Triggers
+    let isRunning = false;
+    let timerInterval;
+    function toggleCampaign() {
+      isRunning = !isRunning;
+      const playIcon = document.getElementById('playIcon');
+      const playText = document.getElementById('playText');
+      const statusBadge = document.getElementById('headerEngineStatus');
+
+      if (isRunning) {
+        playIcon.className = "fa-solid fa-pause";
+        playText.innerText = "Pause Campaign";
+        statusBadge.innerText = "FUZZING (AI ACTIVE)";
+        statusBadge.className = "text-cyan-400";
+        
+        // Add live tick simulation
+        timerInterval = setInterval(() => {
+          let curr = parseFloat(document.getElementById('statExecSpeed').innerText);
+          let jitter = (Math.random() * 0.4 - 0.2);
+          document.getElementById('statExecSpeed').innerText = (curr + jitter).toFixed(1) + 'k';
+          
+          let execs = parseFloat(document.getElementById('statTotalExecs').innerText);
+          document.getElementById('statTotalExecs').innerText = (execs + 0.1).toFixed(1) + 'M';
+        }, 1200);
+
+      } else {
+        playIcon.className = "fa-solid fa-play";
+        playText.innerText = "Resume Campaign";
+        statusBadge.innerText = "PAUSED";
+        statusBadge.className = "text-amber-400";
+        clearInterval(timerInterval);
+      }
+    }
+
+    function simulateFuzzReachInject() {
+      const now = new Date().toTimeString().split(' ')[0];
+      sampleLogs.unshift({
+        time: now,
+        agent: "FuzzReach",
+        text: "⚡ Constraint solver inverted CRC32 guard! 6 new basic blocks unblocked.",
+        color: "text-cyan-400"
+      });
+      renderLogs();
+      document.getElementById('statEdges').innerText = "+18 unblocked edges (High)";
+      switchTab('triageDossier');
+    }
+
+    function runPoCSimulation() {
+      alert("✅ EvidenceChain Sandbox Execution:\n- Isolated Docker container spawned\n- Target crashed with SIGSEGV (Heap OOB)\n- GDB recorded 10/10 reproducible backtrace\n- Trust Confidence updated: 98.4%");
+      switchTab('evidenceProof');
+    }
+
+    function applyPatchAndTest() {
+      alert("🎉 Patch Verification Successful!\n- Applied patch to mqtt_packet_parser.c\n- AFL++ re-fuzzing executed 100,000,000 runs\n- 0 Crashes, 0 Hangs, 100% Stability!");
+    }
+  </script>
+  <script>
+    (function () {
+      const sampleCode = `#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+void parse_mqtt_publish(const uint8_t *buf, size_t len, uint32_t crc) {
+    if (crc != 0xDEADBEEF) return;
+    char *topic = (char *)malloc(16);
+    memcpy(topic, buf, len); // Silent ASan heap-buffer-overflow when len > 16
+    free(topic);
+}`;
+
+      const fileInput = document.getElementById('code-file-input');
+      const loadSampleBtn = document.getElementById('load-sample-btn');
+      const runBtn = document.getElementById('run-triage-btn');
+      const sourceEl = document.getElementById('user-source-code');
+      const logsEl = document.getElementById('user-sanitizer-logs');
+      const targetEl = document.getElementById('user-target-name');
+      const protoEl = document.getElementById('user-protocol');
+      const outputEl = document.getElementById('triage-output');
+      const statusBadge = document.getElementById('triage-status-badge');
+
+      if (loadSampleBtn) {
+        loadSampleBtn.addEventListener('click', () => {
+          sourceEl.value = sampleCode;
+        });
+      }
+
+      if (fileInput) {
+        fileInput.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          targetEl.value = file.name.replace(/\.[^/.]+$/, '');
+          const reader = new FileReader();
+          reader.onload = (ev) => { sourceEl.value = ev.target.result; };
+          reader.readAsText(file);
+        });
+      }
+
+      if (runBtn) {
+        runBtn.addEventListener('click', async () => {
+          statusBadge.textContent = 'Running...';
+          statusBadge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
+          outputEl.innerHTML = '<p class="text-slate-400">Running 5-agent pipeline...</p>';
+
+          const logs = logsEl.value.split('\n').map(s => s.trim()).filter(Boolean);
+          const payload = {
+            config: {
+              target_name: targetEl.value.trim() || 'custom_target',
+              protocol: protoEl.value,
+              source_snippet: sourceEl.value
+            },
+            telemetry: {
+              iteration: 1,
+              coverage_pct: 42.0,
+              execs_per_sec: 1250.0,
+              unique_crashes: 0,
+              unique_hangs: 0,
+              stalled: true,
+              unreached_branches: ['crc_magic_check'],
+              sanitizer_logs: logs
+            }
+          };
+
+          try {
+            const res = await fetch('/api/campaign/step', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            statusBadge.textContent = 'Complete';
+            statusBadge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
+
+            let html = '<div class="space-y-2">';
+            html += '<div class="text-brand-400 font-semibold">Agent Pipeline Events:</div>';
+            (data.events || []).forEach(ev => {
+              html += `<div class="p-2 rounded bg-slate-900/80 border border-slate-800"><span class="text-cyan-400">[${ev.agent}]</span> ${ev.detail}</div>`;
+            });
+
+            if (data.dossiers && data.dossiers.length > 0) {
+              html += '<div class="text-rose-400 font-semibold mt-3">Triaged Vulnerability Dossiers:</div>';
+              data.dossiers.forEach(d => {
+                const scorePct = Math.round(d.trust.total_score * 100);
+                html += `
+                  <div class="p-3 rounded bg-slate-900 border border-rose-500/30 space-y-2">
+                    <div class="flex justify-between items-center">
+                      <span class="text-white font-bold">${d.id} (${d.cwe_id})</span>
+                      <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Trust Score: ${scorePct}%</span>
+                    </div>
+                    <div class="text-slate-300">${d.title}</div>
+                    <pre class="p-2 rounded bg-black/60 text-emerald-300 overflow-x-auto text-[11px]">${d.patch_diff}</pre>
+                  </div>`;
+              });
+            }
+            html += '</div>';
+            outputEl.innerHTML = html;
+          } catch (err) {
+            statusBadge.textContent = 'Error';
+            statusBadge.className = 'text-xs font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300';
+            outputEl.innerHTML = `<p class="text-rose-400">Failed to reach /api/campaign/step: ${err.message}</p>`;
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+campaign_memory.json
+demo_campaign_memory.json
